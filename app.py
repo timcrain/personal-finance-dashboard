@@ -10,10 +10,14 @@ import plotly.express as px
 #
 # Value History Method
 #
-def value_history(tickers, period, subheader):
+def value_history(tickers, period, subheader, normalized = False):
+
+
 
     if tickers:
         data = yf.download(tickers, period=period, auto_adjust=True)["Close"]
+        if normalized:
+            data = data / data.iloc[0] * 100
 
         if isinstance(data, pd.Series):
             data = data.to_frame(name=tickers[0])
@@ -58,21 +62,21 @@ def main():
     
 
     # comparison period
-    period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=3)
+    period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=1)
 
-
-    idata = value_history(itickers, period, "Indices")
+    # create strip charts
+    idata = value_history(itickers, period, "Indices", True)
     mdata = value_history(mtickers, period, "Macro/Risk")
     cdata = value_history(ctickers, period, "Comps")
     
-
+    # calculate comparable value change
     if ctickers:
         returns = cdata.pct_change().dropna()
         total_returns = (cdata.iloc[-1] / cdata.iloc[0] - 1).sort_values(ascending=False)
 
-        st.subheader("Total Return")
+        st.subheader("Total Comp Return")
         st.dataframe(
-            total_returns.rename("Total Return").map(lambda x: f"{x:.2%}")
+            total_returns.rename("Total Comp Return").map(lambda x: f"{x:.2%}")
         )
 
         st.subheader("Daily Comp Return Summary")
