@@ -1,4 +1,4 @@
-#!/Users/yim/Developer/personal-finance-dashboard/.venv/bin/python3
+#!/Users/yim/Developer/personal-finance-dashboard/.venv/bin/python3.14
 import sys
 from plotly.io._kaleido import plotly_get_chrome
 if __name__ == '__main__':

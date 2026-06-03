@@ -1,44 +1,91 @@
+'''
+Execute via:
+>> streamlit run app.py &
+'''
 import streamlit as st
 import yfinance as yf
 import pandas as pd
 import plotly.express as px
 
-st.set_page_config(page_title="Personal Finance Dashboard", layout="wide")
+#
+# Value History Method
+#
+def value_history(tickers, period, subheader):
 
-st.title("Personal Finance Dashboard")
+    if tickers:
+        data = yf.download(tickers, period=period, auto_adjust=True)["Close"]
 
-#default_tickers = "LUNR, SPY, QQQ, AAPL, MSFT"
-default_tickers = "LUNR, FLY, QQQ, RDW, FLY, YSS, RKLB, ASTS"
-tickers_input = st.text_input("Tickers", default_tickers)
-period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=3)
+        if isinstance(data, pd.Series):
+            data = data.to_frame(name=tickers[0])
 
-tickers = [t.strip().upper() for t in tickers_input.split(",") if t.strip()]
+        st.subheader(subheader)
+        fig = px.line(data, x=data.index, y=data.columns)
+        #st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width='stretch')
 
-if tickers:
-    data = yf.download(tickers, period=period, auto_adjust=True)["Close"]
+    else:
+        st.warning("Enter at least one ticker.")
+    
+    return data
 
-    if isinstance(data, pd.Series):
-        data = data.to_frame(name=tickers[0])
+#
+# Main Function
+#
+def main():
 
-    st.subheader("Price History")
-    fig = px.line(data, x=data.index, y=data.columns)
-    st.plotly_chart(fig, use_container_width=True)
+    st.set_page_config(page_title="Personal Finance Dashboard", layout="wide")
 
-    returns = data.pct_change().dropna()
-    total_returns = (data.iloc[-1] / data.iloc[0] - 1).sort_values(ascending=False)
+    st.title("Personal Finance Dashboard")
 
-    st.subheader("Total Return")
-    st.dataframe(
-        total_returns.rename("Total Return").map(lambda x: f"{x:.2%}")
-    )
+    # indices history
+    indices_tickers = "SPY, QQQ, DIA, IWM"
+    indices_input   = st.text_input("Indices", indices_tickers)
 
-    st.subheader("Daily Return Summary")
-    summary = pd.DataFrame({
-        "Average Daily Return": returns.mean(),
-        "Daily Volatility": returns.std(),
-        "Best Day": returns.max(),
-        "Worst Day": returns.min(),
-    })
-    st.dataframe(summary.map(lambda x: f"{x:.2%}"))
-else:
-    st.warning("Enter at least one ticker.")
+    itickers = [t.strip().upper() for t in indices_input.split(",") if t.strip()]
+
+    # Risk/macro signals
+    macro_tickers = "TLT, GLD, USO, BTC-USD, ^VIX"
+    macro_input   = st.text_input("Macro/Risk", macro_tickers)
+    mtickers = [t.strip().upper() for t in macro_input.split(",") if t.strip()]
+
+
+    # comparable companies' history
+    comp_tickers = "LUNR, FLY, RDW, FLY, YSS, RKLB, ASTS, VOYG"
+    comp_input   = st.text_input("Comp Tickers", comp_tickers)
+
+    ctickers = [t.strip().upper() for t in comp_input.split(",") if t.strip()]
+
+    
+
+    # comparison period
+    period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=3)
+
+
+    idata = value_history(itickers, period, "Indices")
+    mdata = value_history(mtickers, period, "Macro/Risk")
+    cdata = value_history(ctickers, period, "Comps")
+    
+
+    if ctickers:
+        returns = cdata.pct_change().dropna()
+        total_returns = (cdata.iloc[-1] / cdata.iloc[0] - 1).sort_values(ascending=False)
+
+        st.subheader("Total Return")
+        st.dataframe(
+            total_returns.rename("Total Return").map(lambda x: f"{x:.2%}")
+        )
+
+        st.subheader("Daily Comp Return Summary")
+        summary = pd.DataFrame({
+            "Average Daily Return": returns.mean(),
+            "Daily Volatility": returns.std(),
+            "Best Day": returns.max(),
+            "Worst Day": returns.min(),
+        })
+        st.dataframe(summary.map(lambda x: f"{x:.2%}"))
+    else:
+        st.warning("Enter at least one ticker.")
+
+
+if __name__ == "__main__":
+    main()
