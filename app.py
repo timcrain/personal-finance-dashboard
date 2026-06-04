@@ -185,8 +185,13 @@ def main():
         )
 
         st.subheader("Holdings")
+        portfolio_display = portfolio.sort_values(
+            by="market_value",
+            ascending=False
+        )
+
         st.dataframe(
-            portfolio[[
+            portfolio_display[[
                 "account",
                 "ticker",
                 "shares",
@@ -216,6 +221,8 @@ def main():
             title="Portfolio Allocation by Ticker",
         )
         st.plotly_chart(fig, width='stretch')
+        fig.update_traces(textposition="inside")
+        fig.update_layout(showlegend=True)
 
         st.subheader("Allocation by Asset Class")
         asset_allocation = (
