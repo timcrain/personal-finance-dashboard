@@ -162,6 +162,28 @@ def main():
         portfolio["gain_loss"] = portfolio["market_value"] - portfolio["cost_basis"]
         portfolio["gain_loss_pct"] = portfolio["gain_loss"] / portfolio["cost_basis"]
 
+        total_market_value = portfolio["market_value"].sum()
+        total_cost_basis = portfolio["cost_basis"].sum()
+        total_gain_loss = portfolio["gain_loss"].sum()
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+        "Portfolio Value",
+        f"${total_market_value:,.0f}"
+        )
+
+        col2.metric(
+            "Cost Basis",
+            f"${total_cost_basis:,.0f}"
+        )
+
+        col3.metric(
+            "Gain / Loss",
+            f"${total_gain_loss:,.0f}",
+            f"{100*total_gain_loss/total_cost_basis:.1f}%"
+        )
+
         st.subheader("Holdings")
         st.dataframe(
             portfolio[[
