@@ -12,23 +12,28 @@ import plotly.express as px
 #
 def value_history(tickers, period, subheader, normalized = False):
 
-
-
     if tickers:
         data = yf.download(tickers, period=period, auto_adjust=True)["Close"]
-        if normalized:
-            data = data / data.iloc[0] * 100
-
+        
         if isinstance(data, pd.Series):
             data = data.to_frame(name=tickers[0])
 
+        # Drop columns that failed entirely
+        data = data.dropna(axis=1, how="all")
+
+        # Fill calendar mismatches, especially BTC-USD vs weekday-only tickers
+        data = data.ffill().bfill()
+
+        if normalized:
+            data = data / data.iloc[0] * 100
+
         st.subheader(subheader)
         fig = px.line(data, x=data.index, y=data.columns)
-        #st.plotly_chart(fig, use_container_width=True)
         st.plotly_chart(fig, width='stretch')
 
     else:
         st.warning("Enter at least one ticker.")
+        data = pd.DataFrame()
     
     return data
 
@@ -48,25 +53,24 @@ def main():
     itickers = [t.strip().upper() for t in indices_input.split(",") if t.strip()]
 
     # Risk/macro signals
-    macro_tickers = "TLT, GLD, USO, BTC-USD, ^VIX"
+    macro_tickers = "TLT, GLD, USO, ^VIX, BTC-USD"
     macro_input   = st.text_input("Macro/Risk", macro_tickers)
     mtickers = [t.strip().upper() for t in macro_input.split(",") if t.strip()]
 
 
     # comparable companies' history
-    comp_tickers = "LUNR, FLY, RDW, FLY, YSS, RKLB, ASTS, VOYG"
+    comp_tickers = "LUNR, FLY, RDW, YSS, RKLB, ASTS, VOYG"
     comp_input   = st.text_input("Comp Tickers", comp_tickers)
 
     ctickers = [t.strip().upper() for t in comp_input.split(",") if t.strip()]
 
     
-
     # comparison period
     period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=1)
 
     # create strip charts
     idata = value_history(itickers, period, "Indices", True)
-    mdata = value_history(mtickers, period, "Macro/Risk")
+    mdata = value_history(mtickers, period, "Macro/Risk", True)
     cdata = value_history(ctickers, period, "Comps")
     
     # calculate comparable value change
