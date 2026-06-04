@@ -38,6 +38,33 @@ def value_history(tickers, period, subheader, normalized = False):
     return data
 
 #
+# Calculate comparable values
+#
+def compare_values(tickers, data, label):
+    if tickers:
+        returns = data.pct_change().dropna()
+        total_returns = (data.iloc[-1] / data.iloc[0] - 1).sort_values(ascending=False)
+
+        st.subheader(label + " Total Return")
+        st.dataframe(
+            total_returns.rename(label + " Total Return").map(lambda x: f"{x:.2%}")
+        )
+
+        st.subheader(label + " Daily Return Summary")
+        summary = pd.DataFrame({
+            "Average Daily Return": returns.mean(),
+            "Daily Volatility": returns.std(),
+            "Best Day": returns.max(),
+            "Worst Day": returns.min(),
+        })
+        st.dataframe(summary.map(lambda x: f"{x:.2%}"))
+    else:
+        st.warning("Enter at least one ticker.")
+        returns = pd.DataFrame()
+
+    return returns
+
+#
 # Main Function
 #
 def main():
@@ -74,26 +101,7 @@ def main():
     cdata = value_history(ctickers, period, "Comps")
     
     # calculate comparable value change
-    if ctickers:
-        returns = cdata.pct_change().dropna()
-        total_returns = (cdata.iloc[-1] / cdata.iloc[0] - 1).sort_values(ascending=False)
-
-        st.subheader("Total Comp Return")
-        st.dataframe(
-            total_returns.rename("Total Comp Return").map(lambda x: f"{x:.2%}")
-        )
-
-        st.subheader("Daily Comp Return Summary")
-        summary = pd.DataFrame({
-            "Average Daily Return": returns.mean(),
-            "Daily Volatility": returns.std(),
-            "Best Day": returns.max(),
-            "Worst Day": returns.min(),
-        })
-        st.dataframe(summary.map(lambda x: f"{x:.2%}"))
-    else:
-        st.warning("Enter at least one ticker.")
-
+    compare_values(ctickers, cdata, "Comp")
 
 if __name__ == "__main__":
     main()
