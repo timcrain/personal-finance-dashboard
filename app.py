@@ -84,13 +84,10 @@ def main():
     macro_input   = st.text_input("Macro/Risk", macro_tickers)
     mtickers = [t.strip().upper() for t in macro_input.split(",") if t.strip()]
 
-
     # comparable companies' history
     comp_tickers = "LUNR, FLY, RDW, YSS, RKLB, ASTS, VOYG"
     comp_input   = st.text_input("Comp Tickers", comp_tickers)
-
     ctickers = [t.strip().upper() for t in comp_input.split(",") if t.strip()]
-
     
     # comparison period
     period = st.selectbox("Period", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=1)
