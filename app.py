@@ -65,6 +65,38 @@ def compare_values(tickers, data, label):
     return returns
 
 #
+# portfolio loader
+#
+def load_portfolio(filename="portfolio.csv"):
+    try:
+        portfolio = pd.read_csv(filename)
+        required_columns = {
+            "account",
+            "ticker",
+            "shares",
+            "cost_basis_per_share",
+            "asset_class",
+            "notes",
+        }
+
+        missing = required_columns - set(portfolio.columns)
+        if missing:
+            st.error(f"portfolio.csv is missing columns: {missing}")
+            return pd.DataFrame()
+
+        portfolio["ticker"] = portfolio["ticker"].str.upper().str.strip()
+        portfolio["shares"] = pd.to_numeric(portfolio["shares"], errors="coerce")
+        portfolio["cost_basis_per_share"] = pd.to_numeric(
+            portfolio["cost_basis_per_share"], errors="coerce"
+        )
+
+        return portfolio.dropna(subset=["ticker", "shares", "cost_basis_per_share"])
+
+    except FileNotFoundError:
+        st.warning("No portfolio.csv found yet.")
+        return pd.DataFrame()
+
+#
 # Main Function
 #
 def main():
@@ -99,6 +131,81 @@ def main():
     
     # calculate comparable value change
     compare_values(ctickers, cdata, "Comp")
+
+    st.header("Portfolio")
+
+    portfolio = load_portfolio()
+
+    if not portfolio.empty:
+        portfolio_tickers = portfolio.loc[
+            portfolio["ticker"] != "USD", "ticker"
+        ].unique().tolist()
+
+        latest_prices = yf.download(
+            portfolio_tickers,
+            period="5d",
+            auto_adjust=True
+        )["Close"]
+
+        if isinstance(latest_prices, pd.Series):
+            latest_prices = latest_prices.to_frame(name=portfolio_tickers[0])
+
+        current_prices = latest_prices.ffill().iloc[-1]
+
+        portfolio["current_price"] = portfolio["ticker"].map(current_prices)
+        portfolio.loc[portfolio["ticker"] == "USD", "current_price"] = 1.0
+
+        portfolio["cost_basis"] = (
+            portfolio["shares"] * portfolio["cost_basis_per_share"]
+        )
+        portfolio["market_value"] = portfolio["shares"] * portfolio["current_price"]
+        portfolio["gain_loss"] = portfolio["market_value"] - portfolio["cost_basis"]
+        portfolio["gain_loss_pct"] = portfolio["gain_loss"] / portfolio["cost_basis"]
+
+        st.subheader("Holdings")
+        st.dataframe(
+            portfolio[[
+                "account",
+                "ticker",
+                "shares",
+                "cost_basis_per_share",
+                "current_price",
+                "cost_basis",
+                "market_value",
+                "gain_loss",
+                "gain_loss_pct",
+                "asset_class",
+                "notes",
+            ]]
+        )
+
+        st.subheader("Allocation by Ticker")
+        allocation = (
+            portfolio.groupby("ticker")["market_value"]
+            .sum()
+            .sort_values(ascending=False)
+            .reset_index()
+        )
+
+        fig = px.pie(
+            allocation,
+            names="ticker",
+            values="market_value",
+            title="Portfolio Allocation by Ticker",
+        )
+        st.plotly_chart(fig, width='stretch')
+
+        st.subheader("Allocation by Asset Class")
+        asset_allocation = (
+            portfolio.groupby("asset_class")["market_value"]
+            .sum()
+            .sort_values(ascending=False)
+            .reset_index()
+        )
+
+        st.dataframe(asset_allocation)
+    else:
+        st.info("Create portfolio.csv to enable portfolio tracking.")
 
 if __name__ == "__main__":
     main()

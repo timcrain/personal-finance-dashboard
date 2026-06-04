@@ -1,0 +1,5 @@
+account,ticker,shares,cost_basis_per_share,asset_class,notes
+Personal Brokerage,LUNR,8000000,10.00,Equity,Example only
+Personal Brokerage,SPY,50,450.00,ETF,Example only
+IRA,QQQ,25,380.00,ETF,Example only
+Cash,USD,50000,1.00,Cash,Example only
