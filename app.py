@@ -1,6 +1,11 @@
 '''
 Execute via:
 >> streamlit run app.py &
+
+Restore requirments via:
+>> python3 -m venv .venv
+>> source .venv/bin/activate
+>> pip install -r requirements.txt
 '''
 import streamlit as st
 import yfinance as yf
