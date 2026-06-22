@@ -12,19 +12,31 @@ import yfinance as yf
 import pandas as pd
 import plotly.express as px
 
+@st.cache_data
+def download_prices(tickers, period):
+    return yf.download(list(tickers), period=period, auto_adjust=True)
+
 #
 # Value History Method
 #
 def value_history(tickers, period, subheader, normalized = False):
 
     if tickers:
-        data = yf.download(tickers, period=period, auto_adjust=True)["Close"]
+        prices = download_prices(tuple(tickers), period)
+        if prices.empty or "Close" not in prices:
+            st.warning(f"No price data found for {subheader}.")
+            return pd.DataFrame()
+
+        data = prices["Close"]
         
         if isinstance(data, pd.Series):
             data = data.to_frame(name=tickers[0])
 
         # Drop columns that failed entirely
         data = data.dropna(axis=1, how="all")
+        if data.empty:
+            st.warning(f"No price data found for {subheader}.")
+            return pd.DataFrame()
 
         # Fill calendar mismatches, especially BTC-USD vs weekday-only tickers
         data = data.ffill().bfill()
@@ -47,6 +59,10 @@ def value_history(tickers, period, subheader, normalized = False):
 #
 def compare_values(tickers, data, label):
     if tickers:
+        if data.empty:
+            st.warning(f"No return data available for {label}.")
+            return pd.DataFrame()
+
         returns = data.pct_change().dropna()
         total_returns = (data.iloc[-1] / data.iloc[0] - 1).sort_values(ascending=False)
 
@@ -146,16 +162,23 @@ def main():
             portfolio["ticker"] != "USD", "ticker"
         ].unique().tolist()
 
-        latest_prices = yf.download(
-            portfolio_tickers,
-            period="5d",
-            auto_adjust=True
-        )["Close"]
+        if portfolio_tickers:
+            latest_price_data = download_prices(tuple(portfolio_tickers), "5d")
+        else:
+            latest_price_data = pd.DataFrame()
+
+        if latest_price_data.empty or "Close" not in latest_price_data:
+            latest_prices = pd.DataFrame()
+        else:
+            latest_prices = latest_price_data["Close"]
 
         if isinstance(latest_prices, pd.Series):
             latest_prices = latest_prices.to_frame(name=portfolio_tickers[0])
 
-        current_prices = latest_prices.ffill().iloc[-1]
+        if latest_prices.empty:
+            current_prices = pd.Series(dtype="float64")
+        else:
+            current_prices = latest_prices.ffill().iloc[-1]
 
         portfolio["current_price"] = portfolio["ticker"].map(current_prices)
         portfolio.loc[portfolio["ticker"] == "USD", "current_price"] = 1.0
