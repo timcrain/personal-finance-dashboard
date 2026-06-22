@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Local environment and OS/editor files
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+
+# Local portfolio data. Keep real financial data out of git.
+portfolio_local.csv
+portfolio_private.csv
+portfolio_real.csv

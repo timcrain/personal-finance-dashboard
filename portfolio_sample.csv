@@ -1,0 +1,5 @@
+account,ticker,shares,cost_basis_per_share,asset_class,notes
+Taxable Brokerage,SPY,12,430.00,ETF,Example broad market holding
+Taxable Brokerage,AAPL,8,175.00,Equity,Example individual stock
+Retirement,QQQ,5,380.00,ETF,Example growth ETF holding
+Cash Savings,USD,2500,1.00,Cash,Example cash balance
